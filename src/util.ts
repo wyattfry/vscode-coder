@@ -1,4 +1,5 @@
 import os from "node:os";
+import * as path from "node:path";
 
 // Regex patterns to find the SSH port from Remote SSH extension logs.
 // `ms-vscode-remote.remote-ssh`: `-> socksPort <port> ->` or `between local port <port>`
@@ -37,9 +38,12 @@ export function findPort(text: string): number | null {
  * Substitute `${env:VAR}` with `process.env.VAR` (unset → empty string),
  * `${userHome}` (anywhere) with `os.homedir()`, and a leading `~` with
  * `os.homedir()`. Env substitution runs first so env values can themselves
- * contain `~` or `${userHome}`.
+ * contain `~` or `${userHome}`. Non-empty results are normalized.
  */
-export function expandPath(input: string): string {
+export function expandPath(
+	input: string,
+	normalize: (path: string) => string = path.normalize,
+): string {
 	const expanded = input.replace(
 		/\$\{env:([A-Za-z_][A-Za-z0-9_]*)\}/g,
 		(_, name: string) => process.env[name] ?? "",
@@ -48,7 +52,8 @@ export function expandPath(input: string): string {
 	const tildeExpanded = expanded.startsWith("~")
 		? userHome + expanded.substring("~".length)
 		: expanded;
-	return tildeExpanded.replaceAll("${userHome}", userHome);
+	const finalPath = tildeExpanded.replaceAll("${userHome}", userHome);
+	return finalPath === "" ? "" : normalize(finalPath);
 }
 
 /** `toLowerCase` typed for indexing `Lowercase`-keyed records without a cast. */

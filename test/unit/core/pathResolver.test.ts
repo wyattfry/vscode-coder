@@ -43,6 +43,7 @@ describe("PathResolver", () => {
 		const realPlatform = process.platform;
 		afterEach(() => {
 			Object.defineProperty(process, "platform", { value: realPlatform });
+			vi.restoreAllMocks();
 		});
 
 		interface SharedDirCase {
@@ -86,9 +87,9 @@ describe("PathResolver", () => {
 				name: "APPDATA on Windows",
 				platform: "win32",
 				env: {
-					APPDATA: path.join("C:", "Users", "jane", "AppData", "Roaming"),
+					APPDATA: path.win32.join("C:", "Users", "jane", "AppData", "Roaming"),
 				},
-				expected: path.join(
+				expected: path.win32.join(
 					"C:",
 					"Users",
 					"jane",
@@ -99,10 +100,22 @@ describe("PathResolver", () => {
 				),
 			},
 			{
+				name: "APPDATA with a tilde on Windows",
+				platform: "win32",
+				env: { APPDATA: "~/AppData/Roaming" },
+				expected: path.win32.join(
+					os.homedir(),
+					"AppData",
+					"Roaming",
+					"coder.coder-remote",
+					"ssh",
+				),
+			},
+			{
 				name: "the profile default on Windows",
 				platform: "win32",
 				env: { APPDATA: "" },
-				expected: path.join(
+				expected: path.win32.join(
 					os.homedir(),
 					"AppData",
 					"Roaming",
@@ -116,6 +129,24 @@ describe("PathResolver", () => {
 				vi.stubEnv(key, value);
 			}
 			expectPathsEqual(pathResolver.getSshConfigDir(), expected);
+		});
+
+		it("uses Windows separators when expanding APPDATA on Windows", () => {
+			Object.defineProperty(process, "platform", { value: "win32" });
+			vi.stubEnv("APPDATA", "~/AppData/Roaming");
+
+			const result = pathResolver.getSshConfigDir();
+
+			expect(result).toBe(
+				path.win32.join(
+					os.homedir(),
+					"AppData",
+					"Roaming",
+					"coder.coder-remote",
+					"ssh",
+				),
+			);
+			expect(result).not.toContain("/");
 		});
 	});
 

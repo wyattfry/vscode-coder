@@ -1,4 +1,5 @@
 import os from "node:os";
+import * as path from "node:path";
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 
 import {
@@ -162,7 +163,7 @@ describe("expandPath", () => {
 
 	it("expands multiple ${userHome} variables", () => {
 		expect(expandPath("${userHome}/foo/${userHome}/bar")).toBe(
-			`${home}/foo/${home}/bar`,
+			path.normalize(`${home}/foo/${home}/bar`),
 		);
 	});
 
@@ -171,8 +172,20 @@ describe("expandPath", () => {
 		expect(expandPath("relative/path")).toBe("relative/path");
 	});
 
+	it("leaves an empty path empty", () => {
+		expect(expandPath("")).toBe("");
+	});
+
 	it("expands both tilde and ${userHome}", () => {
-		expect(expandPath("~/${userHome}/foo")).toBe(`${home}/${home}/foo`);
+		expect(expandPath("~/${userHome}/foo")).toBe(
+			path.normalize(`${home}/${home}/foo`),
+		);
+	});
+
+	it("normalizes mixed separators with the provided path normalizer", () => {
+		expect(expandPath("~/AppData/Roaming", path.win32.normalize)).toBe(
+			path.win32.join(home, "AppData", "Roaming"),
+		);
 	});
 
 	describe("${env:VAR}", () => {

@@ -10,16 +10,19 @@ export const SSH_CONFIG_EXT = ".conf";
 
 /** The per-user data dir of the platform, shared by every editor. */
 function platformDataDir(): string {
+	const platformPath = process.platform === "win32" ? path.win32 : path;
 	switch (process.platform) {
 		case "win32":
 			return (
-				process.env.APPDATA || path.join(os.homedir(), "AppData", "Roaming")
+				expandPath(process.env.APPDATA || "", platformPath.normalize) ||
+				platformPath.join(os.homedir(), "AppData", "Roaming")
 			);
 		case "darwin":
-			return path.join(os.homedir(), "Library", "Application Support");
+			return platformPath.join(os.homedir(), "Library", "Application Support");
 		default:
 			return (
-				process.env.XDG_DATA_HOME || path.join(os.homedir(), ".local", "share")
+				expandPath(process.env.XDG_DATA_HOME || "", platformPath.normalize) ||
+				platformPath.join(os.homedir(), ".local", "share")
 			);
 	}
 }
@@ -68,7 +71,8 @@ export class PathResolver {
 	 * Lives in the platform data dir so every editor emits the same include.
 	 */
 	public getSshConfigDir(): string {
-		return path.join(platformDataDir(), "coder.coder-remote", "ssh");
+		const platformPath = process.platform === "win32" ? path.win32 : path;
+		return platformPath.join(platformDataDir(), "coder.coder-remote", "ssh");
 	}
 
 	/**
